@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+*.spec
+
+# 密钥与本地数据
+.env
+*.env
+data/
+questions.json
+wrong.md
+
+# 编辑器
+.vscode/
+.idea/
