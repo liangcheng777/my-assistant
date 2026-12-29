@@ -75,7 +75,7 @@ def test_duplicate_increments_wrong_count_and_resets_mastered(store):
 def test_unknown_id_returns_none(store):
     assert store.get("deadbeef") is None
     assert store.mark_mastered("deadbeef") is None
-    assert store.update_classification("deadbeef", subject="数学") is None
+    assert store.update_classification("deadbeef", subject="微积分") is None
 
 
 def test_corrupt_store_keeps_file_untouched(tmp_path):

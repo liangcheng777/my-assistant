@@ -6,7 +6,7 @@ import hashlib
 import re
 from datetime import datetime
 
-SUBJECTS = ("数学", "英语", "物理", "化学", "计算机", "语文", "其他")
+SUBJECTS = ("微积分", "程序设计基础", "英语")
 ERROR_TYPES = ("马虎出错型", "概念不牢型", "方法生疏型", "偏难怪题型")
 
 MAX_TEXT = 2000

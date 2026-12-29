@@ -23,7 +23,7 @@ class FakeClient:
         return self.reply
 
 
-CLASSIFY = json.dumps({"subject": "数学", "knowledge": "一元二次方程", "error_type": "概念不牢型"},
+CLASSIFY = json.dumps({"subject": "微积分", "knowledge": "一元二次方程", "error_type": "概念不牢型"},
                       ensure_ascii=False)
 VARIANTS = json.dumps([
     {"stem": "解方程 x^2-5x+6=0", "answer": "x=2 或 x=3", "analysis": "十字相乘"},
@@ -54,8 +54,8 @@ def test_f2_classify_and_reload(tmp_path):
 def test_f2_manual_override_persists(tmp_path):
     store = Store(tmp_path)
     q, _ = store.add(new_question("求导数 y=x^2"))
-    classify_question(store, q, client=FakeClient('{"subject":"数学","knowledge":"导数","error_type":"方法生疏型"}'))
-    store.update_classification(q["id"], subject="数学", knowledge="导数", error_type="马虎出错型")
+    classify_question(store, q, client=FakeClient('{"subject":"微积分","knowledge":"导数","error_type":"方法生疏型"}'))
+    store.update_classification(q["id"], subject="微积分", knowledge="导数", error_type="马虎出错型")
     assert Store(tmp_path).get(q["id"])["error_type"] == "马虎出错型"
 
 
@@ -73,13 +73,13 @@ def test_f6_filter_by_subject_error_type_keyword(tmp_path):
     q1, _ = store.add(new_question("求解方程 x^2-3x+2=0 的根"))
     q2, _ = store.add(new_question("翻译句子 I like apples 为中文"))
     q3, _ = store.add(new_question("求极限 lim(x->0) sin x / x"))
-    store.update_classification(q1["id"], subject="数学", knowledge="方程", error_type="方法生疏型")
+    store.update_classification(q1["id"], subject="微积分", knowledge="方程", error_type="方法生疏型")
     store.update_classification(q2["id"], subject="英语", knowledge="翻译", error_type="概念不牢型")
-    store.update_classification(q3["id"], subject="数学", knowledge="极限", error_type="概念不牢型")
-    assert [x["id"] for x in store.filter(subject="数学")] == [q1["id"], q3["id"]]
+    store.update_classification(q3["id"], subject="微积分", knowledge="极限", error_type="概念不牢型")
+    assert [x["id"] for x in store.filter(subject="微积分")] == [q1["id"], q3["id"]]
     assert [x["id"] for x in store.filter(error_type="概念不牢型")] == [q2["id"], q3["id"]]
     assert [x["id"] for x in store.filter(keyword="极限")] == [q3["id"]]
-    assert [x["id"] for x in store.filter(subject="数学", error_type="概念不牢型")] == [q3["id"]]
+    assert [x["id"] for x in store.filter(subject="微积分", error_type="概念不牢型")] == [q3["id"]]
 
 
 def test_f6_mark_mastered(tmp_path):
@@ -93,7 +93,7 @@ def test_f5_f7_errors_go_to_local_wrong_md_only(tmp_path, monkeypatch):
     monkeypatch.setenv("ZHIPU_API_KEY", "sk-demo-secret")
     store = Store(tmp_path)
     q, _ = store.add(new_question("求解方程 x^2-3x+2=0 的根"))
-    bad = FakeClient('{"subject": "数学", "knowledge": "方程", "error_type": "粗心"}')
+    bad = FakeClient('{"subject": "微积分", "knowledge": "方程", "error_type": "粗心"}')
     from cuotiben.ai import AIError
 
     with pytest.raises(AIError):

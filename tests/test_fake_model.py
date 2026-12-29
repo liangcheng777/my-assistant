@@ -39,7 +39,7 @@ def add_q(store, text="求解方程 x^2-3x+2=0 的根", answer="x=1 或 x=2"):
 
 
 CLASSIFY_OK = {
-    "subject": "数学",
+    "subject": "微积分",
     "knowledge": "一元二次方程",
     "error_type": "方法生疏型",
 }
@@ -49,7 +49,7 @@ def test_classify_success_saves_fields(store):
     q = add_q(store)
     fake = FakeClient(reply=json.dumps(CLASSIFY_OK, ensure_ascii=False))
     rec = classify_question(store, q, client=fake)
-    assert rec["subject"] == "数学"
+    assert rec["subject"] == "微积分"
     assert rec["knowledge"] == "一元二次方程"
     assert rec["error_type"] == "方法生疏型"
     assert len(fake.calls) == 1
@@ -77,7 +77,7 @@ def test_bad_error_type_writes_wrong_md_and_raises(store):
 
 def test_missing_field_rejected(store):
     q = add_q(store)
-    bad = {"subject": "数学", "knowledge": "方程"}
+    bad = {"subject": "微积分", "knowledge": "方程"}
     with pytest.raises(AIError):
         classify_question(store, q, client=FakeClient(reply=json.dumps(bad, ensure_ascii=False)))
     assert (store.data_dir / "wrong.md").exists()
