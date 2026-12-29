@@ -45,6 +45,10 @@ class CuotibenApp:
         root.title("错题本小助手")
         try:
             root.option_add("*Font", ("Microsoft YaHei UI", 10))
+            style = ttk.Style()
+            style.configure(".", font=("Microsoft YaHei UI", 10))
+            style.configure("Treeview", rowheight=26)
+            style.configure("Treeview.Heading", font=("Microsoft YaHei UI", 10, "bold"))
         except Exception:
             pass
 
@@ -85,21 +89,22 @@ class CuotibenApp:
         ttk.Label(top, textvariable=self.count_var).pack(side="right", padx=10)
 
     def _build_body(self):
-        paned = ttk.PanedWindow(self.root, orient="horizontal")
-        paned.pack(fill="both", expand=True, padx=10, pady=4)
+        body = ttk.Frame(self.root)
+        body.pack(fill="both", expand=True, padx=10, pady=4)
 
-        # 左：列表
-        left = ttk.Frame(paned)
-        paned.add(left, weight=2)
+        # 左：列表（固定宽度，避免挤压右侧详情）
+        left = ttk.Frame(body, width=445)
+        left.pack(side="left", fill="y")
+        left.pack_propagate(False)
         cols = ("id", "subject", "error_type", "wrong_count", "mastered", "summary")
         tree = ttk.Treeview(left, columns=cols, show="headings", selectmode="browse")
         headers = {
-            "id": ("id", 62),
-            "subject": ("科目", 60),
-            "error_type": ("错因", 84),
-            "wrong_count": ("错次", 42),
-            "mastered": ("状态", 54),
-            "summary": ("题干摘要", 200),
+            "id": ("id", 58),
+            "subject": ("科目", 52),
+            "error_type": ("错因", 80),
+            "wrong_count": ("错次", 40),
+            "mastered": ("状态", 50),
+            "summary": ("题干摘要", 130),
         }
         for c, (text, width) in headers.items():
             tree.heading(c, text=text)
@@ -112,8 +117,8 @@ class CuotibenApp:
         self.tree = tree
 
         # 右：详情
-        right = ttk.Frame(paned, padding=(10, 0, 0, 0))
-        paned.add(right, weight=3)
+        right = ttk.Frame(body, padding=(10, 0, 0, 0))
+        right.pack(side="left", fill="both", expand=True)
 
         ttk.Label(right, text="题干").grid(row=0, column=0, sticky="w")
         self.stem_text = tk.Text(right, height=4, wrap="word", state="disabled", relief="solid", borderwidth=1)
@@ -122,7 +127,7 @@ class CuotibenApp:
         self.answer_var = tk.StringVar()
         self.source_var = tk.StringVar()
         ttk.Label(right, text="答案").grid(row=2, column=0, sticky="w")
-        ttk.Label(right, textvariable=self.answer_var, wraplength=420, foreground="#333333").grid(row=2, column=1, sticky="w")
+        ttk.Label(right, textvariable=self.answer_var, wraplength=240, foreground="#333333").grid(row=2, column=1, sticky="w")
         ttk.Label(right, text="来源").grid(row=2, column=2, sticky="w", padx=(10, 0))
         ttk.Label(right, textvariable=self.source_var).grid(row=2, column=3, sticky="w")
 
@@ -524,8 +529,8 @@ def main():
     except StoreError as exc:
         app.set_message(f"{exc}；未改动原文件，请备份后修复或删除", error=True)
     root.update_idletasks()
-    root.geometry("1120x760")
-    root.minsize(940, 620)
+    root.geometry("1180x800")
+    root.minsize(1000, 660)
     root.mainloop()
     return 0
 
