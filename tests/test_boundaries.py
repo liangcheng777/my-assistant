@@ -3,11 +3,20 @@
 from __future__ import annotations
 
 import json
+import os
 
 import pytest
 
 from cuotiben.ai import AIError, classify_question
-from cuotiben.llm import LLMError, extract_json, validate_analysis, validate_variants
+from cuotiben.llm import (
+    LLMError,
+    ZhipuClient,
+    extract_json,
+    mask_key,
+    set_runtime_key,
+    validate_analysis,
+    validate_variants,
+)
 from cuotiben.models import ValidationError, make_id, normalize, validate_add_fields, validate_text
 from cuotiben.storage import Store, StoreError
 
@@ -141,3 +150,37 @@ def make_question(text):
     from cuotiben.models import new_question
 
     return new_question(text)
+
+
+def test_runtime_key_rejects_empty_and_short():
+    with pytest.raises(LLMError):
+        set_runtime_key("")
+    with pytest.raises(LLMError):
+        set_runtime_key("   ")
+    with pytest.raises(LLMError):
+        set_runtime_key("abc123")
+    with pytest.raises(LLMError):
+        set_runtime_key(None)
+
+
+def test_runtime_key_sets_env_without_persisting(monkeypatch, tmp_path):
+    monkeypatch.delenv("ZHIPU_API_KEY", raising=False)
+    before = set(tmp_path.rglob("*"))
+    masked = set_runtime_key("sk-test-abcd1234efgh")
+    assert client_available() is True
+    assert masked == mask_key("sk-test-abcd1234efgh")
+    assert "sk-test-abcd1234efgh" not in masked
+    assert len(masked) < len("sk-test-abcd1234efgh")
+    assert set(tmp_path.rglob("*")) == before  # 不落盘
+
+
+def test_runtime_key_can_be_replaced(monkeypatch):
+    monkeypatch.delenv("ZHIPU_API_KEY", raising=False)
+    set_runtime_key("sk-first-12345678")
+    set_runtime_key("  sk-second-87654321  ")
+    assert os.environ["ZHIPU_API_KEY"] == "sk-second-87654321"
+    assert client_available() is True
+
+
+def client_available():
+    return ZhipuClient().available

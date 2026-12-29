@@ -10,9 +10,10 @@ import threading
 from pathlib import Path
 
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import messagebox, simpledialog, ttk
 
 from .ai import AIError, analyze_question, classify_question, generate_variants
+from .llm import LLMError, set_runtime_key
 from .models import ERROR_TYPES, SUBJECTS, ValidationError, new_question
 from .storage import Store, StoreError
 
@@ -89,6 +90,8 @@ class CuotibenApp:
 
         self.btn_tutorial = ttk.Button(top, text="教程", command=self.open_tutorial)
         self.btn_tutorial.pack(side="right")
+        self.btn_key = ttk.Button(top, text="设置密钥", command=self.open_key_dialog)
+        self.btn_key.pack(side="right", padx=(0, 6))
         self.btn_add = ttk.Button(top, text="新增错题", command=self.open_add_dialog)
         self.btn_add.pack(side="right", padx=(0, 6))
         self.count_var = tk.StringVar(value="")
@@ -361,6 +364,24 @@ class CuotibenApp:
         self.show_answer = False
         self._render_variant(variants)
 
+    # ---------------- 操作：设置密钥 ----------------
+    def open_key_dialog(self):
+        key = simpledialog.askstring(
+            "设置模型密钥",
+            "粘贴智谱 API Key（仅本次运行有效，不保存到任何文件；关闭程序后失效）：",
+            show="*",
+            parent=self.root,
+        )
+        if key is None:
+            return
+        try:
+            masked = set_runtime_key(key)
+        except LLMError as exc:
+            self.set_message(f"设置密钥失败：{exc}", error=True)
+            return
+        self._show_key_status()
+        self.set_message(f"密钥已设置（{masked}），仅本次运行有效，关闭程序后失效")
+
     # ---------------- 操作：教程 ----------------
     def open_tutorial(self):
         old = getattr(self, "_tutorial_win", None)
@@ -406,7 +427,7 @@ class CuotibenApp:
                 "教程图片缺失。各控件作用：\n"
                 "1 筛选区：科目/错因下拉、只看未掌握、搜索\n"
                 "2 新增错题：录入题干、答案、来源\n"
-                "3 教程：打开本说明\n"
+                "3 设置密钥：输入模型 API Key（仅本次运行有效，不落盘）；教程：打开本说明\n"
                 "4 计数：已收录/当前显示题数\n"
                 "5 错题列表：点选查看\n"
                 "6 题干与答案/来源\n"

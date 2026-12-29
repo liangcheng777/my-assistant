@@ -113,6 +113,28 @@ def validate_variants(obj, n: int) -> list:
     return items
 
 
+def mask_key(key: str) -> str:
+    """只返回可辨认的前后缀，界面与日志不得出现完整密钥。"""
+    k = (key or "").strip()
+    if len(k) <= 4:
+        return "****"
+    return f"{k[:3]}****{k[-2:]}"
+
+
+def set_runtime_key(key) -> str:
+    """把界面输入的密钥写入当前进程环境变量（仅本次运行有效，不落盘）。
+
+    空值或过短抛 LLMError；成功返回脱敏后的掩码。
+    """
+    k = (key or "").strip() if isinstance(key, str) else ""
+    if not k:
+        raise LLMError("密钥为空，未设置")
+    if len(k) < 8:
+        raise LLMError("密钥过短，请检查是否复制完整")
+    os.environ["ZHIPU_API_KEY"] = k
+    return mask_key(k)
+
+
 class ZhipuClient:
     """最小的 OpenAI 兼容聊天客户端（urllib）。"""
 
