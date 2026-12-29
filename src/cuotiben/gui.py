@@ -62,6 +62,7 @@ class CuotibenApp:
     def _build_top(self):
         top = ttk.Frame(self.root, padding=(10, 8, 10, 4))
         top.pack(fill="x")
+        self.top_bar = top
 
         ttk.Label(top, text="科目").pack(side="left")
         self.subj_filter = ttk.Combobox(top, state="readonly", width=8, values=("全部",) + SUBJECTS)
@@ -76,17 +77,23 @@ class CuotibenApp:
         self.err_filter.bind("<<ComboboxSelected>>", lambda e: self.refresh_list())
 
         self.only_unmastered = tk.BooleanVar(value=False)
-        ttk.Checkbutton(top, text="只看未掌握", variable=self.only_unmastered, command=self.refresh_list).pack(side="left")
+        self.chk_unmastered = ttk.Checkbutton(top, text="只看未掌握", variable=self.only_unmastered, command=self.refresh_list)
+        self.chk_unmastered.pack(side="left")
 
         ttk.Label(top, text="搜索").pack(side="left", padx=(12, 2))
         self.search_var = tk.StringVar()
         ent = ttk.Entry(top, textvariable=self.search_var, width=22)
         ent.pack(side="left")
         ent.bind("<KeyRelease>", lambda e: self.refresh_list())
+        self.search_entry = ent
 
-        ttk.Button(top, text="新增错题", command=self.open_add_dialog).pack(side="right")
+        self.btn_tutorial = ttk.Button(top, text="教程", command=self.open_tutorial)
+        self.btn_tutorial.pack(side="right")
+        self.btn_add = ttk.Button(top, text="新增错题", command=self.open_add_dialog)
+        self.btn_add.pack(side="right", padx=(0, 6))
         self.count_var = tk.StringVar(value="")
-        ttk.Label(top, textvariable=self.count_var).pack(side="right", padx=10)
+        self.count_label = ttk.Label(top, textvariable=self.count_var)
+        self.count_label.pack(side="right", padx=10)
 
     def _build_body(self):
         body = ttk.Frame(self.root)
@@ -99,12 +106,12 @@ class CuotibenApp:
         cols = ("id", "subject", "error_type", "wrong_count", "mastered", "summary")
         tree = ttk.Treeview(left, columns=cols, show="headings", selectmode="browse")
         headers = {
-            "id": ("id", 58),
-            "subject": ("科目", 52),
-            "error_type": ("错因", 80),
+            "id": ("id", 56),
+            "subject": ("科目", 88),
+            "error_type": ("错因", 86),
             "wrong_count": ("错次", 40),
             "mastered": ("状态", 50),
-            "summary": ("题干摘要", 130),
+            "summary": ("题干摘要", 96),
         }
         for c, (text, width) in headers.items():
             tree.heading(c, text=text)
@@ -132,6 +139,7 @@ class CuotibenApp:
         ttk.Label(right, textvariable=self.source_var).grid(row=2, column=3, sticky="w")
 
         cls = ttk.LabelFrame(right, text="归类（可手动修改，手动保存后不再被 AI 覆盖）", padding=6)
+        self.cls_box = cls
         cls.grid(row=3, column=0, columnspan=4, sticky="ew", pady=6)
         ttk.Label(cls, text="科目").pack(side="left")
         self.subj_var = tk.StringVar()
@@ -149,6 +157,7 @@ class CuotibenApp:
         ttk.Button(cls, text="保存分类", command=self.on_save_classification).pack(side="left")
 
         actions = ttk.Frame(right)
+        self.actions_bar = actions
         actions.grid(row=4, column=0, columnspan=4, sticky="ew", pady=(0, 6))
         self.btn_analyze = ttk.Button(actions, text="AI 解析", command=self.on_analyze)
         self.btn_analyze.pack(side="left")
@@ -164,12 +173,14 @@ class CuotibenApp:
 
         # 解析区
         ana = ttk.LabelFrame(right, text="AI 解析（思路 / 步骤 / 答案 / 易错点）", padding=6)
+        self.ana_box = ana
         ana.grid(row=5, column=0, columnspan=4, sticky="nsew", pady=(0, 6))
         self.ana_text = tk.Text(ana, height=9, wrap="word", state="disabled", relief="flat", background="#f7f7f7")
         self.ana_text.pack(fill="both", expand=True)
 
         # 训练区
         train = ttk.LabelFrame(right, text="同类题训练", padding=6)
+        self.train_box = train
         train.grid(row=6, column=0, columnspan=4, sticky="nsew")
         head = ttk.Frame(train)
         head.pack(fill="x")
@@ -195,7 +206,8 @@ class CuotibenApp:
         self.msg_label = ttk.Label(bar, textvariable=self.msg_var, anchor="w")
         self.msg_label.pack(side="left", fill="x", expand=True)
         self.env_var = tk.StringVar()
-        ttk.Label(bar, textvariable=self.env_var, foreground="#777777").pack(side="right")
+        self.env_label = ttk.Label(bar, textvariable=self.env_var, foreground="#777777")
+        self.env_label.pack(side="right")
 
     # ---------------- 状态与提示 ----------------
     def _show_key_status(self):
@@ -348,6 +360,71 @@ class CuotibenApp:
         self.variant_index = (self.variant_index + 1) % len(variants)
         self.show_answer = False
         self._render_variant(variants)
+
+    # ---------------- 操作：教程 ----------------
+    def open_tutorial(self):
+        old = getattr(self, "_tutorial_win", None)
+        if old is not None and old.winfo_exists():
+            old.lift()
+            return
+        win = tk.Toplevel(self.root)
+        win.title("使用教程 · 错题本小助手")
+        win.transient(self.root)
+        self._tutorial_win = win
+
+        img = None
+        try:
+            from .tutorial_assets import TUTORIAL_PNG_BASE64
+
+            img = tk.PhotoImage(data=TUTORIAL_PNG_BASE64)
+        except Exception:
+            img = None
+
+        if img is not None:
+            win._img = img  # 防止图片被回收
+            canvas = tk.Canvas(win, width=img.width(), height=img.height(), highlightthickness=0)
+            vsb = ttk.Scrollbar(win, orient="vertical", command=canvas.yview)
+            hsb = ttk.Scrollbar(win, orient="horizontal", command=canvas.xview)
+            canvas.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set, scrollregion=(0, 0, img.width(), img.height()))
+            canvas.create_image(0, 0, anchor="nw", image=img)
+            canvas.grid(row=0, column=0, sticky="nsew")
+            vsb.grid(row=0, column=1, sticky="ns")
+            hsb.grid(row=1, column=0, sticky="ew")
+            win.rowconfigure(0, weight=1)
+            win.columnconfigure(0, weight=1)
+            sw, sh = win.winfo_screenwidth(), win.winfo_screenheight()
+            w = min(img.width() + 24, sw - 80)
+            h = min(img.height() + 78, sh - 120)
+            x = max((sw - w) // 2, 0)
+            y = max((sh - h) // 2 - 20, 0)
+            win.geometry(f"{w}x{h}+{x}+{y}")
+        else:
+            txt = tk.Text(win, width=72, height=24, wrap="word", padx=10, pady=10)
+            txt.pack(fill="both", expand=True)
+            txt.insert(
+                "1.0",
+                "教程图片缺失。各控件作用：\n"
+                "1 筛选区：科目/错因下拉、只看未掌握、搜索\n"
+                "2 新增错题：录入题干、答案、来源\n"
+                "3 教程：打开本说明\n"
+                "4 计数：已收录/当前显示题数\n"
+                "5 错题列表：点选查看\n"
+                "6 题干与答案/来源\n"
+                "7 归类区：科目/知识点/错因，手动保存后 AI 不覆盖\n"
+                "8 操作：AI 解析、同类题数量、出同类题、标记已掌握\n"
+                "9 AI 解析区\n"
+                "10 同类题训练区：显示答案、下一题\n"
+                "11 消息栏\n"
+                "12 密钥与数据目录\n",
+            )
+            txt.configure(state="disabled")
+            win.geometry("620x560")
+
+        bar = ttk.Frame(win, padding=(8, 6))
+        bar.grid(row=2, column=0, columnspan=2, sticky="ew")
+        ttk.Label(bar, text="图片可滚动查看；按 Esc 关闭", foreground="#777777").pack(side="left")
+        ttk.Button(bar, text="关闭", command=win.destroy).pack(side="right")
+        win.bind("<Escape>", lambda e: win.destroy())
 
     # ---------------- 操作：新增 ----------------
     def open_add_dialog(self):
@@ -529,8 +606,11 @@ def main():
     except StoreError as exc:
         app.set_message(f"{exc}；未改动原文件，请备份后修复或删除", error=True)
     root.update_idletasks()
-    root.geometry("1180x800")
-    root.minsize(1000, 660)
+    # 不同机器 DPI/字体缩放不同，按顶栏所需宽度定窗口宽，避免右侧按钮被挤出
+    req_w = getattr(app, "top_bar", None).winfo_reqwidth() + 24 if getattr(app, "top_bar", None) else 1180
+    w = max(1180, min(req_w, root.winfo_screenwidth() - 80))
+    root.geometry(f"{w}x800")
+    root.minsize(min(1000, w), 660)
     root.mainloop()
     return 0
 
